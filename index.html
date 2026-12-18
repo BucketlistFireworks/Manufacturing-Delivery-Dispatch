@@ -447,7 +447,8 @@ tbody td { padding:9px 12px; vertical-align:middle; }
 <script>
 const SB_URL='https://yelhykgebazlrvdjbwuj.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InllbGh5a2dlYmF6bHJ2ZGpid3VqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg3NjI3NDgsImV4cCI6MjA5NDMzODc0OH0.PFF_g5fiV7X4byozSRuTDR6BMD_jgp2Y1SrryEjrLI4';
-const SB_SERVICE='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InllbGh5a2dlYmF6bHJ2ZGpid3VqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3ODc2Mjc0OCwiZXhwIjoyMDk0MzM4NzQ4fQ.OrhyxJdafCFx3sMHMaIxKfbx8jrx8k5McUR03kDRyqQ';
+// SB_SERVICE now holds the PUBLIC anon key. The service key was removed from this page on 2026-12-18.
+const SB_SERVICE=SB_KEY;
 const BUCKET='TCB Logistics Storage';
 
 async function sb(method,table,body,params=''){
@@ -515,8 +516,8 @@ async function doLogin(){
   const password=document.getElementById('login-pass').value;
   document.getElementById('login-err').style.display='none';
   try{
-    const rows=await get('dispatchers',`?username=eq.${username}&active=eq.true`);
-    if(!rows.length||rows[0].password_hash!==password){document.getElementById('login-err').style.display='block';return;}
+    const rows=await sb('POST','rpc/dispatcher_login',{p_username:username,p_password:password});
+    if(!rows.length){document.getElementById('login-err').style.display='block';return;}
     const d=rows[0];user={role:d.role,name:d.full_name,id:d.id,dept:null};enterApp();
   }catch(e){document.getElementById('login-err').style.display='block';}
 }
@@ -1374,7 +1375,7 @@ async function renderAdmin(){
 async function saveDispatcher(){
   const body={full_name:document.getElementById('nd-name').value.trim(),username:document.getElementById('nd-user').value.trim().toLowerCase(),password_hash:document.getElementById('nd-pass').value,role:document.getElementById('nd-role').value,active:true};
   if(!body.full_name||!body.username||!body.password_hash){toast('Fill all fields.','err');return;}
-  try{await post('dispatchers',body);closeModal('add-disp-modal');toast('Account created!','ok');renderAdmin();}
+  try{await sb('POST','rpc/dispatcher_add',{p_full_name:body.full_name,p_username:body.username,p_password:body.password_hash,p_role:body.role});closeModal('add-disp-modal');toast('Account created!','ok');renderAdmin();}
   catch(e){toast('Username may already exist.','err');}
 }
 
